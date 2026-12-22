@@ -7,6 +7,8 @@ data class Outcome(
     val replacesSelection: Boolean = false,
     /** Set when the AI step failed and plain text was used instead. */
     val notice: String? = null,
+    /** True when the text is Mermaid code from Auto or Diagram & chart, so a preview can be offered. */
+    val diagram: Boolean = false,
 )
 
 /**
@@ -21,7 +23,8 @@ class Rewriter(
     private val vocabulary: List<String> = emptyList(),
     private val customInstructions: String = "",
 ) {
-    fun run(transcript: String, style: WritingStyle, selection: String? = null, context: String? = null): Outcome {
+    fun run(transcript: String, style: WritingStyle, selection: String? = null, context: String? = null,
+            appName: String? = null): Outcome {
         val plain = TextProcessor.process(transcript, options)
         if (plain.isBlank()) return Outcome("")
 
@@ -40,11 +43,19 @@ class Rewriter(
         val call = ai ?: return Outcome(plain, notice = "Add an API key to use ${style.label}. Typed your plain words.")
         return try {
             val system = AIPrompt.system(style, vocabulary, customInstructions)
-            val out = AIPrompt.sanitize(call(system, AIPrompt.user(plain.trim(), context)), style)
-            if (out.isEmpty()) Outcome(plain)
-            else Outcome(if (options.trailingSpace && !out.endsWith("\n") && style != WritingStyle.FLOWCHART) "$out " else out)
+            val out = AIPrompt.sanitize(call(system, AIPrompt.user(plain.trim(), context, appName)), style)
+            if (out.isEmpty()) return Outcome(plain)
+            val diagram = (style == WritingStyle.FLOWCHART || style == WritingStyle.AUTO) && AIPrompt.isMermaid(out)
+            Outcome(withSpacing(out, style), diagram = diagram)
         } catch (e: Exception) {
             Outcome(plain, notice = (e.message ?: "The AI call failed.") + " Typed your plain words.")
         }
     }
+
+    /**
+     * Short styles flow into a sentence, so they get a trailing space;
+     * block styles (lists, emails, diagrams) and multi-line results don't.
+     */
+    private fun withSpacing(text: String, style: WritingStyle): String =
+        if (style.isBlock || text.contains('\n') || !options.trailingSpace) text else "$text "
 }

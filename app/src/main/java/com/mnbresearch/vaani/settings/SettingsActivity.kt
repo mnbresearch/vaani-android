@@ -8,6 +8,15 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
+import com.mnbresearch.vaani.core.DiagramPage
+import com.mnbresearch.vaani.core.DiagramTheme
+import com.mnbresearch.vaani.core.Typography
+import com.mnbresearch.vaani.diagram.DiagramActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -74,14 +83,18 @@ class SettingsActivity : ComponentActivity() {
         setContent {
             val dark = isSystemInDarkTheme()
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { SettingsScreen(prefs, vault) }
+                var look by rememberSaveable { mutableStateOf(false) }
+                BackHandler(enabled = look) { look = false }
+                Surface(Modifier.fillMaxSize()) {
+                    if (look) LookScreen(prefs) { look = false } else SettingsScreen(prefs, vault) { look = true }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SettingsScreen(prefs: Prefs, vault: KeyVault) {
+private fun SettingsScreen(prefs: Prefs, vault: KeyVault, openLook: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // Re-read system state whenever the screen comes back from the system settings.
     var tick by remember { mutableIntStateOf(0) }
@@ -131,6 +144,11 @@ private fun SettingsScreen(prefs: Prefs, vault: KeyVault) {
         SpeechSection(prefs)
         AISection(prefs, vault, hasKey) { hasKey = it }
         WritingSection(prefs)
+
+        Section("Look") {
+            Text("Fonts for the keyboard and the island, and how diagrams are drawn.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = openLook) { Text("Open Look") }
+        }
 
         Section("Privacy") {
             Text("What leaves your phone depends only on what you turn on:", style = MaterialTheme.typography.bodyMedium)
@@ -289,4 +307,61 @@ private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 private fun Bullet(text: String) {
     Text("•  $text", style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Look: Vaani's own fonts and the diagram style. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LookScreen(prefs: Prefs, back: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var uiFont by remember { mutableStateOf(prefs.uiFont) }
+    var diagramFont by remember { mutableStateOf(prefs.diagramFont) }
+    var theme by remember { mutableStateOf(prefs.diagramTheme) }
+    var handDrawn by remember { mutableStateOf(prefs.handDrawn) }
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = back) { Text("‹ Back") }
+            Spacer(Modifier.width(12.dp))
+            Text("Look", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        }
+        Section("Keyboard and island font") {
+            Text("Used for Vaani's keys, style chips and the listening island. A keyboard sends plain text, " +
+                "so this can't change the font of the text inside other apps; that app's own font is used.",
+                style = MaterialTheme.typography.bodySmall)
+            FontPicker(uiFont) { uiFont = it; prefs.uiFont = it }
+        }
+        Section("Diagrams") {
+            Text("Theme", fontWeight = FontWeight.Medium)
+            for (t in DiagramTheme.entries) {
+                Row(Modifier.fillMaxWidth().clickable { theme = t; prefs.diagramTheme = t }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(theme == t, { theme = t; prefs.diagramTheme = t })
+                    Text(t.label)
+                }
+            }
+            Toggle("Hand-drawn look", handDrawn) { handDrawn = it; prefs.handDrawn = it }
+            Text("Font", fontWeight = FontWeight.Medium)
+            FontPicker(diagramFont) { diagramFont = it; prefs.diagramFont = it }
+            Text("The preview downloads the Mermaid renderer from jsDelivr, pinned by version and integrity hash. " +
+                "The diagram itself is drawn on the phone and isn't sent anywhere.", style = MaterialTheme.typography.bodySmall)
+            Button(onClick = { DiagramActivity.open(ctx, prefs.lastDiagram.ifBlank { DiagramPage.sample }) }) {
+                Text(if (prefs.lastDiagram.isBlank()) "Preview a sample" else "Preview your last diagram")
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** The fonts that ship with Android, each shown in its own face. */
+@Composable
+private fun FontPicker(selected: String, onPick: (String) -> Unit) {
+    for (f in Typography.curated) {
+        val family = remember(f.id) { FontFamily(Font(DeviceFontFamilyName(f.id))) }
+        Row(Modifier.fillMaxWidth().clickable { onPick(f.id) }, verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected == f.id, { onPick(f.id) })
+            Text(f.label, fontFamily = family, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
 }

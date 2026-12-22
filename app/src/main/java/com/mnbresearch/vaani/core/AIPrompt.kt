@@ -28,8 +28,9 @@ object AIPrompt {
         return sb.toString()
     }
 
-    fun user(transcript: String, context: String?): String {
+    fun user(transcript: String, context: String?, appName: String? = null): String {
         val sb = StringBuilder()
+        if (!appName.isNullOrBlank()) sb.append("<app>").append(appName.replace("<", "").replace(">", "")).append("</app>\n")
         if (!context.isNullOrEmpty()) {
             sb.append("<context>\nText already in the field the user is typing into. Use it only to spell names and terms correctly and to match the conversation; do not repeat it.\n")
                 .append(context).append("\n</context>\n\n")
@@ -51,8 +52,10 @@ object AIPrompt {
         "<instruction>\n$instruction\n</instruction>\n\n<selection>\n$selection\n</selection>"
 
     private val preamble = Regex("""^(?:here(?:'s| is| are)\b|sure[,!]|okay[,!]|certainly\b).*:\s*$""", RegexOption.IGNORE_CASE)
-    private val mermaidStart = Regex("""(flowchart|graph)\s+(TD|TB|LR|RL|BT)""")
-    private val mermaidWhole = Regex("""^\s*(flowchart|graph)\s+(TD|TB|LR|RL|BT)\b""")
+    /** The keywords that start a Mermaid diagram Vaani can preview. */
+    const val DIAGRAM_HEADER = """(?:(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\b|sequenceDiagram\b|mindmap\b|timeline\b|pie\b|gantt\b|xychart(?:-beta)?\b|quadrantChart\b|stateDiagram(?:-v2)?\b|journey\b|classDiagram\b|erDiagram\b)"""
+    private val diagramAtLineStart = Regex("(?m)^$DIAGRAM_HEADER")
+    private val diagramAtStart = Regex("^\\s*$DIAGRAM_HEADER")
 
     /** Strips the wrapping that models sometimes add despite instructions. */
     fun sanitize(output: String, style: WritingStyle): String {
@@ -75,12 +78,37 @@ object AIPrompt {
                 if (!inner.contains(open) && !inner.contains(close)) t = inner
             }
         }
+        // In the chart style, drop any chatter before a line that starts a diagram.
         if (style == WritingStyle.FLOWCHART) {
-            mermaidStart.find(t)?.let { t = t.substring(it.range.first) }
+            diagramAtLineStart.find(t)?.let { t = t.substring(it.range.first) }
         }
         return t
     }
 
-    /** True if the text looks like Mermaid flowchart code. */
-    fun isMermaid(text: String): Boolean = mermaidWhole.containsMatchIn(text)
+    /** True if the text is Mermaid diagram code: several lines, the first starting with a diagram keyword. */
+    fun isMermaid(text: String): Boolean {
+        val t = text.trim()
+        return t.contains('\n') && diagramAtStart.containsMatchIn(t)
+    }
+
+    /** The diagram type, for labels like "Pie chart". Null if it isn't a diagram. */
+    fun diagramKind(text: String): String? {
+        if (!isMermaid(text)) return null
+        val first = text.trim().substringBefore('\n').trim().substringBefore(' ').lowercase()
+        return when (first) {
+            "flowchart", "graph" -> "Flowchart"
+            "sequencediagram" -> "Sequence diagram"
+            "mindmap" -> "Mind map"
+            "timeline" -> "Timeline"
+            "pie" -> "Pie chart"
+            "gantt" -> "Gantt chart"
+            "xychart-beta", "xychart" -> "Bar chart"
+            "quadrantchart" -> "Quadrant chart"
+            "statediagram-v2", "statediagram" -> "State diagram"
+            "journey" -> "Journey"
+            "classdiagram" -> "Class diagram"
+            "erdiagram" -> "ER diagram"
+            else -> "Diagram"
+        }
+    }
 }

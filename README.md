@@ -5,7 +5,7 @@
 **Private voice typing for Android. Hold the mic on the Vaani keyboard, speak, and let go: the text appears in whatever app you're typing in.**
 
 Speech is turned into text by your phone's own speech recogniser, set to work offline. No account, no subscription, no server of ours.
-Add your own Grok (or any OpenAI-compatible) API key to unlock AI styles: Gen Z, Hinglish, email, bullet points, flowcharts and more.
+Add your own Grok (or any OpenAI-compatible) API key to unlock AI styles: Auto, Gen Z, Hinglish, email, bullet points, charts and more.
 
 [![CI](https://github.com/mnbresearch/vaani-android/actions/workflows/ci.yml/badge.svg)](https://github.com/mnbresearch/vaani-android/actions/workflows/ci.yml)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
@@ -46,7 +46,9 @@ Drawing over other apps needs Android's **Display over other apps** permission. 
 | **Your words** | Replacements ("nyaya ai" → "NyayaAI") and a vocabulary list of names and terms for the AI styles. |
 | **Snippets** | Say "insert signature" to type a saved block of text. |
 | **Long thoughts** | Phone recognisers stop after a pause. While you're still holding the mic, Vaani starts listening again and keeps what it already heard. |
-| **AI styles + Edit Mode** | Optional, with your own Grok or OpenAI-compatible key: Gen Z, Hinglish, email, bullets, flowcharts, and "make this shorter" on selected text. |
+| **AI styles + Edit Mode** | Optional, with your own Grok or OpenAI-compatible key: Auto, Gen Z, Hinglish, email, bullets, charts, and "make this shorter" on selected text. |
+| **Charts** | Describe a process, numbers, a plan or ideas and get a flowchart, pie, bar chart, timeline, Gantt chart, mind map, sequence or state diagram as Mermaid code, with a preview you can copy, share or save as SVG. |
+| **Look** | Choose the font for Vaani's keyboard and island, and the theme, font and hand-drawn style for diagram previews. |
 | **Never loses a dictation** | If the AI call fails, Vaani types your plain words instead and says why. |
 | **Password fields** | The mic is turned off in password fields. |
 
@@ -57,6 +59,7 @@ Pick a style from the chips above the mic, or in the Vaani app. Every AI style k
 | Style | What it does |
 |---|---|
 | 🎙️ **Exact** (default, no AI) | Your words, with fillers removed and punctuation tidied. |
+| 🪄 **Auto** | Vaani decides: clean text, a list, an email or a chart, from what you said and the app you're in. When it isn't clearly a list, email or chart, you get clean text. |
 | ✨ **Clean** | Fixes grammar, spelling and false starts. |
 | 👔 **Professional** | Clear and polished, for work. |
 | 😊 **Friendly** | Warm and relaxed, for chat. |
@@ -66,9 +69,35 @@ Pick a style from the chips above the mic, or in the Vaani app. Every AI style k
 | • **Bullet points** | A ramble becomes a tidy list. |
 | ✉️ **Email** | Greeting, short paragraphs, sign-off. |
 | 🤖 **AI prompt** | A clear, structured prompt for ChatGPT, Claude or a coding agent. |
-| 🔀 **Flowchart** | Describe a process; get Mermaid code (it renders in GitHub, Notion, Obsidian and GitLab). There's no preview window on Android. |
+| 📊 **Diagram & chart** | Describe a process, numbers, a plan or ideas; get the right Mermaid diagram (it renders in GitHub, Notion, Obsidian and GitLab) and a preview. |
 
 Actual wording depends on the model.
+
+### 📊 Speak a chart
+
+| You describe | Vaani makes |
+|---|---|
+| A process with decisions | `flowchart TD` |
+| Shares of a whole ("ads forty percent, rent sixty") | `pie` |
+| Values to compare | `xychart-beta` (bar chart) |
+| Events in order | `timeline` |
+| A plan with dates | `gantt` |
+| Messages between people or systems | `sequenceDiagram` |
+| Ideas around one topic | `mindmap` |
+| States something moves through | `stateDiagram-v2` |
+
+The model is told to use only the facts and numbers you said and never invent values, dates or steps. The Mermaid code is typed into the field as plain text. Then the keyboard's island says, for example, "Pie chart typed · Tap here to preview it". The preview has **Copy code**, **Share SVG** and **Save SVG**.
+
+The preview draws the diagram on the phone with [Mermaid](https://mermaid.js.org) 13.0.0, loaded from jsDelivr and pinned with a Subresource Integrity hash, so a changed file is refused. The page has a Content Security Policy that allows no other network source, Mermaid runs with `securityLevel: 'strict'`, and the WebView can't navigate anywhere else. Offline, the preview says it can't load the renderer; the code is still in your text field.
+
+### 🎨 Look
+
+Open the Vaani app → **Look**:
+
+- **Keyboard and island font:** sans, sans medium, condensed, serif, monospace, typewriter, casual, cursive or small caps. These are Android's built-in font families, so no font files are bundled; the exact design can differ between phone makers.
+- **Diagram theme:** Vaani (saffron and violet), Classic, Dark, Forest or Neutral, plus the diagram font and an optional hand-drawn look (Mermaid applies it to flowcharts and state diagrams, not to every chart type).
+
+**The font doesn't change the text you type into other apps.** A keyboard sends plain text, and each app draws it in its own font. The Mac app can paste styled text; Android keyboards can't.
 
 ### ✏️ Edit Mode
 
@@ -127,9 +156,11 @@ What leaves your phone depends only on what you turn on:
 |---|---|
 | Exact style + on-device speech (the default) | **Nothing by Vaani.** The speech recogniser is asked to work offline; see the note below. |
 | An AI style | The transcript text, to the AI provider you chose |
+| The Auto style | Also the name of the app you're typing in (or its package name, if Android hides the name) |
 | Edit Mode | Also the text you selected |
 | "Use the text before the cursor" (off by default) | Also up to 1,200 characters before the cursor |
 | Speech to text → AI provider | Your audio, to that provider |
+| Opening a diagram preview | A download of the Mermaid script from jsDelivr. The diagram isn't sent. |
 
 - Vaani has no analytics, no account and no server of its own. Requests go straight from your phone to the provider you configured, and nowhere else.
 - Audio is never saved to disk. Cloud speech keeps it in memory until it's sent.
@@ -151,6 +182,7 @@ flowchart TD
   X -->|Exact| I["commitText into the app"]
   X -->|AI style or Edit Mode| L["AI rewrite"]
   L -->|ok| I
+  I -->|Mermaid from Auto or Chart| D["Tap the island:<br/>preview, copy, share SVG"]
   L -->|fails| F["Plain words typed instead<br/>(edits leave the text alone)"]
 ```
 
@@ -161,6 +193,9 @@ flowchart TD
 | [`core/AIPrompt.kt`](app/src/main/java/com/mnbresearch/vaani/core/AIPrompt.kt) | The shared rules, Edit Mode prompts and output cleanup. |
 | [`core/AIClient.kt`](app/src/main/java/com/mnbresearch/vaani/core/AIClient.kt) | xAI Responses API, Chat Completions and speech-to-text. The only code that makes network requests. |
 | [`core/Rewriter.kt`](app/src/main/java/com/mnbresearch/vaani/core/Rewriter.kt) | Cleanup, then the AI step, with the plain-text fallback. |
+| [`core/DiagramPage.kt`](app/src/main/java/com/mnbresearch/vaani/core/DiagramPage.kt) | The preview page: pinned Mermaid, CSP, strict mode, themes. |
+| [`core/Typography.kt`](app/src/main/java/com/mnbresearch/vaani/core/Typography.kt) | Built-in font choices and diagram themes. |
+| [`diagram/DiagramActivity.kt`](app/src/main/java/com/mnbresearch/vaani/diagram/DiagramActivity.kt) | The diagram preview with Copy code, Share SVG and Save SVG. |
 | [`core/CutoutGeometry.kt`](app/src/main/java/com/mnbresearch/vaani/core/CutoutGeometry.kt) | Where the island goes, given the cutout rectangles. |
 | [`ime/VaaniKeyboard.kt`](app/src/main/java/com/mnbresearch/vaani/ime/VaaniKeyboard.kt) | The keyboard: mic, style chips, hands-free and typing. |
 | [`ime/IslandView.kt`](app/src/main/java/com/mnbresearch/vaani/ime/IslandView.kt) / [`NotchOverlay.kt`](app/src/main/java/com/mnbresearch/vaani/ime/NotchOverlay.kt) | The island and its floating window. |
@@ -170,7 +205,7 @@ flowchart TD
 ## Develop
 
 ```bash
-./gradlew testDebugUnitTest   # unit tests: cleanup, prompts, AI client against a fake HTTP layer
+./gradlew testDebugUnitTest   # unit tests: cleanup, prompts, chart types, preview page, AI client against a fake HTTP layer
 ./gradlew assembleDebug       # debug APK
 ```
 
@@ -178,7 +213,7 @@ Ideas that would help: accuracy measurements on real phones (especially Hindi an
 
 ## Known limitations
 
-- **Tested so far:** the unit tests and the build. The keyboard, speech and island haven't been tried on a wide range of phones yet; reports are welcome.
+- **Tested so far:** the unit tests and the build. The diagram page was checked in a desktop browser (pie, bar and flowchart rendered with the pinned Mermaid file), not yet in an Android WebView. The keyboard, speech, island and preview haven't been tried on a wide range of phones yet; reports are welcome.
 - **Offline isn't guaranteed** by Android's API; see Privacy.
 - **Some apps** (banking apps, some games) block third-party keyboards or overlays. That's expected.
 - **Landscape and foldables:** the island falls back to the top centre when the camera isn't at the top edge.

@@ -2,13 +2,14 @@ package com.mnbresearch.vaani.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AIPromptTest {
     @Test fun everyStyleIsPresentInTheSameOrderAsTheMacApp() {
         assertEquals(
-            listOf("exact", "clean", "professional", "friendly", "genZ", "hinglish", "english", "bullets", "email", "prompt", "flowchart"),
+            listOf("exact", "auto", "clean", "professional", "friendly", "genZ", "hinglish", "english", "bullets", "email", "prompt", "flowchart"),
             WritingStyle.entries.map { it.id })
         assertFalse(WritingStyle.EXACT.usesAI)
         assertTrue(WritingStyle.entries.drop(1).all { it.usesAI })
@@ -35,9 +36,55 @@ class AIPromptTest {
         assertTrue(s.contains("at most two emoji"))
     }
 
-    @Test fun flowchartAskForMermaidOnly() {
+    @Test fun chartStylePromptCoversEveryTypeAndForbidsInventing() {
         val s = AIPrompt.system(WritingStyle.FLOWCHART, emptyList(), "")
-        assertTrue(s.contains("Output ONLY Mermaid flowchart code, starting with \"flowchart TD\""))
+        assertTrue(s.contains("Style: Turn it into ONE Mermaid diagram. Pick the type that fits the content"))
+        for (kw in listOf("\"flowchart TD\"", "\"pie\"", "\"xychart-beta\"", "\"timeline\"", "\"gantt\"",
+                "\"sequenceDiagram\"", "\"mindmap\"", "\"stateDiagram-v2\"")) assertTrue(kw, s.contains(kw))
+        assertTrue(s.contains("never invent values, dates or steps"))
+        assertEquals("Diagram & chart", WritingStyle.FLOWCHART.label)
+        // Settings saved before the rename still load as this style.
+        assertEquals(WritingStyle.FLOWCHART, WritingStyle.fromId("flowchart"))
+    }
+
+    @Test fun autoPromptPrefersPlainTextWhenUnsure() {
+        val s = AIPrompt.system(WritingStyle.AUTO, emptyList(), "")
+        assertTrue(s.contains("Decide what form the speaker needs"))
+        assertTrue(s.contains("when unsure, write clean text"))
+        assertTrue(s.contains("Diagram rules: Pick the type that fits the content"))
+        assertTrue(s.contains("\"pie\""))
+        assertTrue(WritingStyle.AUTO.usesAI)
+        assertFalse(WritingStyle.AUTO.isBlock)
+        assertTrue(WritingStyle.FLOWCHART.isBlock && WritingStyle.EMAIL.isBlock)
+    }
+
+    @Test fun userMessageCanNameTheApp() {
+        assertTrue(AIPrompt.user("x", null, "Gmail").startsWith("<app>Gmail</app>\n<transcript>"))
+        assertEquals("<app>evil/app</app>\n<transcript>\nx\n</transcript>", AIPrompt.user("x", null, "<evil/app>"))
+        assertEquals("<transcript>\nx\n</transcript>", AIPrompt.user("x", null, " "))
+    }
+
+    @Test fun recognisesEveryChartType() {
+        val cases = listOf(
+            "flowchart TD\nA-->B" to "Flowchart", "graph LR\nA-->B" to "Flowchart",
+            "pie title Revenue\n\"A\" : 60" to "Pie chart", "timeline\n2024 : Launch" to "Timeline",
+            "gantt\ndateFormat YYYY-MM-DD" to "Gantt chart", "sequenceDiagram\nA->>B: hi" to "Sequence diagram",
+            "mindmap\n  root((Vaani))" to "Mind map", "xychart-beta\nbar [1,2]" to "Bar chart",
+            "xychart\nbar [1]" to "Bar chart", "stateDiagram-v2\n[*] --> A" to "State diagram",
+            "stateDiagram\n[*] --> A" to "State diagram", "quadrantChart\ntitle X" to "Quadrant chart",
+            "journey\ntitle Day" to "Journey", "classDiagram\nA <|-- B" to "Class diagram",
+            "erDiagram\nA ||--o{ B : has" to "ER diagram",
+        )
+        for ((code, kind) in cases) {
+            assertTrue(code, AIPrompt.isMermaid(code))
+            assertEquals(code, kind, AIPrompt.diagramKind(code))
+        }
+        // Words that merely start like a keyword, or one-liners, are not diagrams.
+        assertFalse(AIPrompt.isMermaid("pies are great\nsecond line"))
+        assertFalse(AIPrompt.isMermaid("Timeline is tight this week"))
+        assertFalse(AIPrompt.isMermaid("pie"))
+        assertFalse(AIPrompt.isMermaid("flowchart sideways\nA-->B"))
+        assertNull(AIPrompt.diagramKind("hello"))
     }
 
     @Test fun userMessageWrapsTranscriptAndOptionalContext() {
@@ -70,7 +117,18 @@ class AIPromptTest {
         val out = AIPrompt.sanitize(raw, WritingStyle.FLOWCHART)
         assertEquals("flowchart TD\n  A[\"Start\"] --> B{\"Approved?\"}", out)
         assertTrue(AIPrompt.isMermaid(out))
-        assertEquals("graph LR\nA-->B", AIPrompt.sanitize("Sure, here it is graph LR\nA-->B", WritingStyle.FLOWCHART))
+        assertEquals("xychart-beta\nbar [1]", AIPrompt.sanitize("Here's your chart:\nxychart-beta\nbar [1]", WritingStyle.FLOWCHART))
+        // Only a line that starts with a keyword counts, so a mention mid-sentence isn't cut.
+        assertEquals("pie\n\"A\" : 1", AIPrompt.sanitize("This is the pie for you\npie\n\"A\" : 1", WritingStyle.FLOWCHART))
+        assertEquals("Sure, here it is graph LR\nA-->B", AIPrompt.sanitize("Sure, here it is graph LR\nA-->B", WritingStyle.FLOWCHART))
         assertFalse(AIPrompt.isMermaid("just words"))
+    }
+
+    @Test fun autoKeepsPlainTextAndCleansDiagrams() {
+        val a = WritingStyle.AUTO
+        assertEquals("We should ship the pie chart feature on Friday.", AIPrompt.sanitize("We should ship the pie chart feature on Friday.", a))
+        assertEquals("pie title Spend\n\"Ads\" : 40", AIPrompt.sanitize("```mermaid\npie title Spend\n\"Ads\" : 40\n```", a))
+        // Auto never cuts text before a keyword line: that may be a real paragraph.
+        assertEquals("Notes\ntimeline is tight", AIPrompt.sanitize("Notes\ntimeline is tight", a))
     }
 }

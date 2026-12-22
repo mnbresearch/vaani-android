@@ -21,9 +21,10 @@ class NotchOverlay(private val context: Context) {
 
     val permitted: Boolean get() = Settings.canDrawOverlays(context)
 
-    fun show(status: String, detail: String) {
+    fun show(status: String, detail: String, fontFamily: String) {
         if (!permitted) return
         val v = view ?: attach() ?: return
+        v.fontFamily = fontFamily
         v.mode = IslandView.Mode.LISTENING
         v.status = status
         v.detail = detail

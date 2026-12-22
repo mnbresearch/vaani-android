@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the shared diagram SVG is ever exposed, and only to the app the user shares it with. -->
+<paths>
+    <cache-path name="diagrams" path="diagrams/" />
+</paths>

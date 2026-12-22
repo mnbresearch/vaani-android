@@ -34,6 +34,14 @@ class IslandView(context: Context) : View(context) {
         set(v) { field = v; invalidate() }
     var gapWidth = 0f
         set(v) { field = v; invalidate() }
+    /** One of Android's font family names, e.g. "serif"; see [com.mnbresearch.vaani.core.Typography]. */
+    var fontFamily = "sans-serif"
+        set(v) {
+            field = v
+            text.typeface = Typeface.create(v, Typeface.BOLD)
+            sub.typeface = Typeface.create(v, Typeface.NORMAL)
+            invalidate()
+        }
     /** Square bottom corners only, so the floating pill looks like it hangs from the top edge. */
     var hangsFromTop = false
 

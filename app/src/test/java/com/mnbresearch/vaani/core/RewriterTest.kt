@@ -1,6 +1,7 @@
 package com.mnbresearch.vaani.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -66,5 +67,28 @@ class RewriterTest {
 
     @Test fun silenceTypesNothing() {
         assertEquals(Outcome(""), Rewriter({ _, _ -> "x" }).run("  um  ", WritingStyle.GEN_Z))
+    }
+
+    @Test fun autoDiagramIsFlaggedAndUnspaced() {
+        var user = ""
+        val r = Rewriter({ _, u -> user = u; "```mermaid\npie title Spend\n\"Ads\" : 40\n\"Rent\" : 60\n```" })
+        val out = r.run("ads forty rent sixty as a pie chart", WritingStyle.AUTO, appName = "Notes")
+        assertEquals("pie title Spend\n\"Ads\" : 40\n\"Rent\" : 60", out.text)
+        assertTrue(out.diagram)
+        assertTrue(user.startsWith("<app>Notes</app>"))
+    }
+
+    @Test fun autoPlainTextIsNotADiagram() {
+        val out = Rewriter({ _, _ -> "We should ship the pie chart feature on Friday." })
+            .run("we should ship the pie chart feature on friday", WritingStyle.AUTO)
+        assertEquals("We should ship the pie chart feature on Friday. ", out.text)
+        assertFalse(out.diagram)
+    }
+
+    @Test fun blockStylesGetNoTrailingSpace() {
+        assertEquals("- one\n- two", Rewriter({ _, _ -> "- one\n- two" }).run("one two", WritingStyle.BULLETS).text)
+        assertEquals("Hi,", Rewriter({ _, _ -> "Hi," }).run("hi", WritingStyle.EMAIL).text)
+        // A diagram-shaped reply from a non-chart style isn't flagged for preview.
+        assertFalse(Rewriter({ _, _ -> "flowchart TD\nA-->B" }).run("x y", WritingStyle.CLEAN).diagram)
     }
 }

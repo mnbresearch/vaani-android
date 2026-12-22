@@ -1,12 +1,15 @@
 package com.mnbresearch.vaani.settings
 
 import android.content.Context
+import com.mnbresearch.vaani.core.DiagramLook
+import com.mnbresearch.vaani.core.DiagramTheme
 import com.mnbresearch.vaani.core.ProcessingOptions
 import com.mnbresearch.vaani.core.ProviderConfig
 import com.mnbresearch.vaani.core.ProviderKind
 import com.mnbresearch.vaani.core.Replacement
 import com.mnbresearch.vaani.core.Snippet
 import com.mnbresearch.vaani.core.TextProcessor
+import com.mnbresearch.vaani.core.Typography
 import com.mnbresearch.vaani.core.WritingStyle
 
 enum class SpeechSource(val id: String, val label: String) {
@@ -54,6 +57,23 @@ class Prefs(context: Context) {
     var useContext by bool("context", false)
     var notchIndicator by bool("notch", true)
     var haptics by bool("haptics", true)
+
+    // Look. Missing or unknown values (older settings) fall back to the defaults.
+    /** Font for the keyboard and the island. Doesn't affect the text typed into other apps. */
+    var uiFont: String
+        get() = Typography.resolve(p.getString("uiFont", null)).id
+        set(v) = p.edit().putString("uiFont", v).apply()
+    var diagramFont: String
+        get() = Typography.resolve(p.getString("diagramFont", null)).id
+        set(v) = p.edit().putString("diagramFont", v).apply()
+    var diagramTheme: DiagramTheme
+        get() = DiagramTheme.fromId(p.getString("diagramTheme", null))
+        set(v) = p.edit().putString("diagramTheme", v.id).apply()
+    var handDrawn by bool("handDrawn", false)
+    /** Last diagram typed, for the keyboard's Preview button. */
+    var lastDiagram by str("lastDiagram")
+
+    fun diagramLook() = DiagramLook(diagramTheme, diagramFont, handDrawn)
 
     fun processing() = ProcessingOptions(
         removeFillers = removeFillers,

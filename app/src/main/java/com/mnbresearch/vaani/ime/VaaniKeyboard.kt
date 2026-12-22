@@ -26,7 +26,10 @@ import android.widget.TextView
 import com.mnbresearch.vaani.core.AIClient
 import com.mnbresearch.vaani.core.Outcome
 import com.mnbresearch.vaani.core.Rewriter
+import com.mnbresearch.vaani.core.AIPrompt
 import com.mnbresearch.vaani.core.WritingStyle
+import com.mnbresearch.vaani.diagram.DiagramActivity
+import android.graphics.Typeface
 import com.mnbresearch.vaani.settings.KeyVault
 import com.mnbresearch.vaani.settings.Prefs
 import com.mnbresearch.vaani.settings.SettingsActivity
@@ -61,6 +64,8 @@ class VaaniKeyboard : InputMethodService() {
     private var handsFree = false
     private var busy = false
     private var passwordField = false
+    /** Diagram just typed; tapping the island opens its preview. */
+    private var pendingDiagram: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -88,6 +93,8 @@ class VaaniKeyboard : InputMethodService() {
         }
 
         island = IslandView(this).also {
+            it.contentDescription = "Vaani status"
+            it.setOnClickListener { pendingDiagram?.let { code -> DiagramActivity.open(this, code) } }
             root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         }
 
@@ -119,6 +126,7 @@ class VaaniKeyboard : InputMethodService() {
         bottom.addView(key("?", "Question mark") { commit("?") }, weight(1f, dp(46)))
         root.addView(bottom, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
+        applyFont()
         refreshChips()
         showIdle()
         return root
@@ -127,6 +135,8 @@ class VaaniKeyboard : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         passwordField = info?.let { isPassword(it.inputType) } ?: false
+        pendingDiagram = null
+        applyFont()
         refreshChips()
         showIdle()
     }
@@ -146,7 +156,19 @@ class VaaniKeyboard : InputMethodService() {
 
     private fun pill(color: Int, radius: Float) = GradientDrawable().apply { setColor(color); cornerRadius = radius }
 
+    private val keyViews = mutableListOf<TextView>()
+
+    /** The Look font applies to Vaani's own keys and island only, never to text in other apps. */
+    private fun applyFont() {
+        val family = prefs.uiFont
+        island?.fontFamily = family
+        val tf = Typeface.create(family, Typeface.NORMAL)
+        keyViews.forEach { it.typeface = tf }
+    }
+
     private fun key(label: String, description: String, action: () -> Unit) = TextView(this).apply {
+        keyViews += this
+        typeface = Typeface.create(prefs.uiFont, Typeface.NORMAL)
         text = label
         textSize = if (label.length > 2) 15f else 20f
         setTextColor(Color.WHITE)
@@ -178,6 +200,7 @@ class VaaniKeyboard : InputMethodService() {
             val selected = style == current
             row.addView(TextView(this).apply {
                 text = "${style.emoji} ${style.shortLabel}"
+                typeface = Typeface.create(prefs.uiFont, Typeface.NORMAL)
                 textSize = 13f
                 setTextColor(if (selected) Color.BLACK else Color.WHITE)
                 alpha = if (style.usesAI && !hasKey) 0.45f else 1f
@@ -240,6 +263,7 @@ class VaaniKeyboard : InputMethodService() {
                 overlay.hide()
             }
         }
+        pendingDiagram = null
         val s: DictationSession = if (prefs.speechSource == SpeechSource.AI_PROVIDER) {
             val key = vault.load()
             if (key.isEmpty()) { flash(IslandView.Mode.ERROR, "Cloud speech needs an API key", "Tap ⚙ to add one"); return }
@@ -248,7 +272,7 @@ class VaaniKeyboard : InputMethodService() {
         session = s
         val style = prefs.style
         island?.apply { mode = IslandView.Mode.LISTENING; status = "Listening"; detail = "${style.emoji} ${style.label}" }
-        if (prefs.notchIndicator) overlay.show("Listening", "${style.emoji} ${style.shortLabel}")
+        if (prefs.notchIndicator) overlay.show("Listening", "${style.emoji} ${style.shortLabel}", prefs.uiFont)
         s.start()
     }
 
@@ -271,6 +295,7 @@ class VaaniKeyboard : InputMethodService() {
         val selection = if (client != null) ic.getSelectedText(0)?.toString()?.takeIf { it.isNotEmpty() } else null
         val context = if (client != null && style.usesAI && prefs.useContext && !passwordField)
             ic.getTextBeforeCursor(1200, 0)?.toString() else null
+        val appName = if (client != null && style.usesAI && selection == null) targetAppName() else null
         val rewriter = Rewriter(client?.let { c -> { sys: String, user: String -> c.complete(sys, user) } },
             prefs.processing(), prefs.vocabularyList(), prefs.customInstructions)
         busy = true
@@ -279,10 +304,17 @@ class VaaniKeyboard : InputMethodService() {
             overlay.update(IslandView.Mode.WORKING, if (selection != null) "Editing…" else "Writing…", style.shortLabel)
         }
         scope.launch {
-            val out: Outcome = withContext(Dispatchers.IO) { rewriter.run(transcript, style, selection, context) }
+            val out: Outcome = withContext(Dispatchers.IO) { rewriter.run(transcript, style, selection, context, appName) }
             busy = false
             if (out.text.isNotEmpty()) type(out)
-            if (out.notice != null) {
+            if (out.diagram) {
+                pendingDiagram = out.text
+                prefs.lastDiagram = out.text
+                val kind = AIPrompt.diagramKind(out.text) ?: "Diagram"
+                flash(IslandView.Mode.DONE, "$kind typed", "Tap here to preview it", 9000)
+                overlay.update(IslandView.Mode.DONE, kind)
+                overlay.hide(700)
+            } else if (out.notice != null) {
                 flash(IslandView.Mode.ERROR, out.notice)
                 overlay.update(IslandView.Mode.ERROR, "Plain text", out.notice)
                 overlay.hide(1800)
@@ -341,7 +373,19 @@ class VaaniKeyboard : InputMethodService() {
         i.detail = "${style.emoji} ${style.label}"
     }
 
-    private val backToIdle = Runnable { if (session == null && !busy) showIdle() }
+    private val backToIdle = Runnable { if (session == null && !busy) { pendingDiagram = null; showIdle() } }
+
+    /**
+     * The app being typed into, for the Auto style (an email app suggests an
+     * email). Android may hide other apps' names from keyboards; then the
+     * package name is used.
+     */
+    private fun targetAppName(): String? {
+        val pkg = currentInputEditorInfo?.packageName ?: return null
+        return try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (e: Exception) { pkg }
+    }
 
     private fun flash(mode: IslandView.Mode, status: String, detail: String = "", ms: Long = 2600) {
         island?.apply { this.mode = mode; this.status = status; this.detail = detail }

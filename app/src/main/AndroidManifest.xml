@@ -32,6 +32,22 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".diagram.DiagramActivity"
+            android:exported="false"
+            android:label="Vaani diagram"
+            android:taskAffinity="com.mnbresearch.vaani.diagram" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <service
             android:name=".ime.VaaniKeyboard"
             android:exported="true"
