@@ -104,6 +104,10 @@ class DiagramActivity : ComponentActivity() {
         settings.domStorageEnabled = false
         settings.setGeolocationEnabled(false)
         settings.javaScriptCanOpenWindowsAutomatically = false
+        // Wide charts (Gantt, timelines) are fitted to the screen width; let people pinch to read them.
+        settings.setSupportZoom(true)
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
         webViewClient = object : WebViewClient() {
             // No navigation away from the diagram.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true

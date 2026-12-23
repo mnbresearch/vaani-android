@@ -10,6 +10,7 @@ Fixes found by running the app on an Android 15 emulator.
 - Keyboard: on Android 15 the bottom row sat under the navigation bar's buttons. It now leaves room for them.
 - Floating pill: wider around a camera cutout, so the status isn't cut to a few letters. It's added with a window context of its own type, which Android 12+ expects.
 - Set up: step 2 ("Switch to it") now shows as done on Android 14+ when Vaani is the current keyboard.
+- Diagram preview: pinch to zoom, for wide charts such as Gantt charts and timelines that get small when fitted to a phone screen.
 - Missing offline language pack: on Android 13+ Vaani asks Android to download it and says so, instead of only reporting an error.
 
 ## 0.2.0 (2026-12-22)
