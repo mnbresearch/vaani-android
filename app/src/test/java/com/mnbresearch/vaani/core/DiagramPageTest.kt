@@ -16,6 +16,15 @@ class DiagramPageTest {
         assertFalse(html.contains("connect-src"))
     }
 
+    @Test fun onlyThePinnedScriptAndThePageItselfMayLoad() {
+        assertTrue(DiagramPage.allowsRequest(DiagramPage.MERMAID_URL))
+        assertTrue(DiagramPage.allowsRequest("data:text/html;charset=utf-8;base64,PGh0bWw+"))
+        assertFalse(DiagramPage.allowsRequest("https://cdn.jsdelivr.net/npm/mermaid@latest/dist/mermaid.min.js"))
+        assertFalse(DiagramPage.allowsRequest("https://vaani.local/favicon.ico"))
+        assertFalse(DiagramPage.allowsRequest("https://example.com/?leak=1"))
+        assertFalse(DiagramPage.allowsRequest("file:///sdcard/secret.txt"))
+    }
+
     @Test fun diagramCodeCannotEscapeTheScript() {
         val evil = "flowchart TD\nA[\"</script><script>alert(1)</script>\"] --> B"
         val html = DiagramPage.html(evil)

@@ -30,7 +30,7 @@ object CutoutGeometry {
             return PillPlacement((screenWidth - width) / 2, y, width, height, hugsCutout = false)
         }
         // Wide enough to wrap the camera with room for the meter and the status either side.
-        val w = minOf(maxOf(width, top.width + dp(160)), screenWidth - dp(16))
+        val w = minOf(maxOf(dp(300), top.width + dp(280)), screenWidth - dp(16))
         // Hangs from the top edge and reaches a little below the camera.
         val h = maxOf(height, top.bottom + dp(6))
         val x = (top.centerX - w / 2).coerceIn(dp(8), screenWidth - dp(8) - w)

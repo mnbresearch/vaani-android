@@ -18,6 +18,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.HorizontalScrollView
@@ -90,6 +91,17 @@ class VaaniKeyboard : InputMethodService() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(18, 18, 20))
             setPadding(dp(8), dp(8), dp(8), dp(10))
+        }
+        // From Android 15 the system draws the navigation bar (back, keyboard switcher) on top of
+        // the keyboard's own window, so keep the bottom row clear of it.
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            val bottom = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            } else {
+                @Suppress("DEPRECATION") insets.systemWindowInsetBottom
+            }
+            v.setPadding(dp(8), dp(8), dp(8), dp(10) + bottom)
+            insets
         }
 
         island = IslandView(this).also {

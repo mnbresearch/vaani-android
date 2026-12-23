@@ -34,6 +34,8 @@ While you talk, a black pill grows out of the camera cutout at the top of the sc
 
 Drawing over other apps needs Android's **Display over other apps** permission. It's optional: without it, Vaani shows the same island inside the keyboard only.
 
+Android draws an overlay that lets touches pass through at no more than 80% opacity, so the floating pill is slightly see-through. That's a system rule; the island inside the keyboard is fully opaque.
+
 ## Features
 
 | | |
@@ -126,6 +128,7 @@ For OpenAI-compatible providers Vaani uses Chat Completions (`/chat/completions`
 What to expect:
 
 - `EXTRA_PREFER_OFFLINE` is a *preference*. Most phones honour it when the offline pack for your language is downloaded. If it isn't, some recognisers go online or fail. Check your phone's speech settings (often *Settings → System → Languages → Speech*, or the Google app's offline speech settings).
+- On Android 13 and later, if the on-device recogniser says the language pack is missing, Vaani asks Android to fetch it. Android then shows its own download prompt (on the test emulator: English (US), 63.36 MB). Vaani doesn't switch to online recognition on its own.
 - Hindi and mixed Hindi-English depend heavily on the recogniser. For Hinglish, the cloud speech option with your own key may do better, but then your audio is sent to that provider.
 
 ## Install
@@ -213,7 +216,8 @@ Ideas that would help: accuracy measurements on real phones (especially Hindi an
 
 ## Known limitations
 
-- **Tested so far:** the unit tests and the build. The diagram page was checked in a desktop browser (pie, bar and flowchart rendered with the pinned Mermaid file), not yet in an Android WebView. The keyboard, speech, island and preview haven't been tried on a wide range of phones yet; reports are welcome.
+- **Tested so far:** the unit tests, the build, and one Android emulator (API 35, Google APIs, arm64, Pixel 7 profile with a centred camera cutout). On the emulator: the app installs and opens with no crash; the Settings and Look screens render, and the font and diagram theme choices are saved; the Vaani keyboard turns on, types keys, and shows its island in the chosen font; the floating pill hangs around the camera cutout; a pie chart draws in the preview in the Vaani and Dark themes, and Share SVG produces a real SVG.
+- **Not tested yet:** an actual dictation. The emulator has no offline English speech pack and its microphone can only use the computer's live microphone, not an audio file. Also untested: cloud speech-to-text and every AI style (they need your own key), Save SVG, and real phones. Reports with your phone model are welcome.
 - **Offline isn't guaranteed** by Android's API; see Privacy.
 - **Some apps** (banking apps, some games) block third-party keyboards or overlays. That's expected.
 - **Landscape and foldables:** the island falls back to the top centre when the camera isn't at the top edge.

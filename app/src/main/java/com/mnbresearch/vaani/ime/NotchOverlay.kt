@@ -2,8 +2,10 @@ package com.mnbresearch.vaani.ime
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.provider.Settings
+import android.view.Display
 import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -15,7 +17,13 @@ import com.mnbresearch.vaani.core.CutoutGeometry
  * other apps" permission; without it nothing is drawn here and the keyboard's
  * own island is the only indicator. It never takes touches or focus.
  */
-class NotchOverlay(private val context: Context) {
+class NotchOverlay(service: Context) {
+    // The keyboard's own context is tied to the input-method window type. An overlay window
+    // needs a context made for its own type, or Android flags the mismatch.
+    private val context: Context = if (Build.VERSION.SDK_INT >= 31) {
+        val display = service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        service.createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+    } else service
     private val wm = context.getSystemService(WindowManager::class.java)
     private var view: IslandView? = null
 

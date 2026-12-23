@@ -14,6 +14,13 @@ import org.json.JSONObject
 object DiagramPage {
     const val MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js"
     const val MERMAID_SRI = "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
+
+    /**
+     * The only requests the preview may make: the pinned Mermaid script, and `data:` URLs
+     * (the WebView hands the page itself over as one). Nothing else reaches the network.
+     */
+    fun allowsRequest(url: String): Boolean =
+        url == MERMAID_URL || url.startsWith("data:", ignoreCase = true)
     const val CSP = "default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data:;"
 
     val sample = """

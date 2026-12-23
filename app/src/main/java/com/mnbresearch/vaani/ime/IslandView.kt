@@ -45,7 +45,8 @@ class IslandView(context: Context) : View(context) {
     /** Square bottom corners only, so the floating pill looks like it hangs from the top edge. */
     var hangsFromTop = false
 
-    private val density = resources.displayMetrics.density
+    // Not called `density`: TextPaint has its own `density` field (1.0), which would shadow it inside apply {}.
+    private val dip = resources.displayMetrics.density
     private val bars = 9
     private val history = FloatArray(bars)
     private var target = 0f
@@ -57,12 +58,12 @@ class IslandView(context: Context) : View(context) {
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 13.5f * density
+        textSize = 13.5f * dip
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     private val sub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(170, 255, 255, 255)
-        textSize = 11.5f * density
+        textSize = 11.5f * dip
     }
     private val rect = RectF()
 
@@ -85,8 +86,8 @@ class IslandView(context: Context) : View(context) {
 
         val now = SystemClock.uptimeMillis()
         val pad = r * 0.9f
-        val leftEnd = if (gapWidth > 0) (w - gapWidth) / 2 - 6 * density else w * 0.36f
-        val rightStart = if (gapWidth > 0) (w + gapWidth) / 2 + 6 * density else leftEnd + 10 * density
+        val leftEnd = if (gapWidth > 0) (w - gapWidth) / 2 - 6 * dip else w * 0.36f
+        val rightStart = if (gapWidth > 0) (w + gapWidth) / 2 + 6 * dip else leftEnd + 10 * dip
 
         // Meter.
         smooth += (target - smooth) * 0.35f
@@ -112,7 +113,7 @@ class IslandView(context: Context) : View(context) {
         }
 
         // Status: a small coloured dot, the words, and a detail line if there's room.
-        val dotR = 3.5f * density
+        val dotR = 3.5f * dip
         dotPaint.color = when (mode) {
             Mode.LISTENING -> Color.rgb(239, 68, 68)
             Mode.WORKING -> Color.rgb(129, 140, 248)
@@ -123,12 +124,12 @@ class IslandView(context: Context) : View(context) {
         if (mode == Mode.LISTENING) dotPaint.alpha = (160 + 95 * sin(now / 260.0 * PI).toFloat()).toInt().coerceIn(0, 255)
         val dotX = rightStart + dotR
         canvas.drawCircle(dotX, h / 2, dotR, dotPaint)
-        val textX = dotX + dotR + 7 * density
+        val textX = dotX + dotR + 7 * dip
         val room = (w - pad - textX).coerceAtLeast(0f)
-        val hasDetail = detail.isNotEmpty() && h > 34 * density
+        val hasDetail = detail.isNotEmpty() && h > 34 * dip
         val main = TextUtils.ellipsize(status, text, room, TextUtils.TruncateAt.END).toString()
         if (hasDetail) {
-            canvas.drawText(main, textX, h / 2 - 1.5f * density, text)
+            canvas.drawText(main, textX, h / 2 - 1.5f * dip, text)
             val d = TextUtils.ellipsize(detail, sub, room, TextUtils.TruncateAt.END).toString()
             canvas.drawText(d, textX, h / 2 + sub.textSize, sub)
         } else {

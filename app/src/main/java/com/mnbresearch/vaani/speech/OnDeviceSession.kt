@@ -27,6 +27,8 @@ class OnDeviceSession(
     private var lastPartial = ""
     private var holding = false
     private var done = false
+    private var onDevice = false
+    private var lastIntent: Intent? = null
 
     override fun start() {
         holding = true
@@ -39,6 +41,7 @@ class OnDeviceSession(
         val r = if (useOnDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
                 else SpeechRecognizer.createSpeechRecognizer(context)
         recognizer = r
+        onDevice = useOnDevice
         r.setRecognitionListener(Callbacks())
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -51,6 +54,7 @@ class OnDeviceSession(
             if (Build.VERSION.SDK_INT >= 33) putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
         }
         lastPartial = ""
+        lastIntent = intent
         r.startListening(intent)
     }
 
@@ -112,10 +116,29 @@ class OnDeviceSession(
                 else -> {
                     append(lastPartial)
                     if (heard.isNotEmpty()) deliver()
-                    else { done = true; recognizer?.destroy(); recognizer = null; listener.onError(describe(error)) }
+                    else {
+                        done = true
+                        val message = if (requestLanguagePack(error)) {
+                            "Downloading this language for offline use. Try again in a minute."
+                        } else describe(error)
+                        recognizer?.destroy(); recognizer = null
+                        listener.onError(message)
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * A phone can support on-device recognition but not have the pack for this language yet.
+     * From Android 13 the recogniser can be asked to fetch it; that's the system's own download,
+     * and Vaani still never falls back to sending audio to a server.
+     */
+    private fun requestLanguagePack(error: Int): Boolean {
+        if (Build.VERSION.SDK_INT < 33 || !onDevice || error != SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) return false
+        val r = recognizer ?: return false
+        val intent = lastIntent ?: return false
+        return try { r.triggerModelDownload(intent); true } catch (_: Exception) { false }
     }
 
     private fun describe(error: Int) = when (error) {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1 (2026-12-23)
+
+Fixes found by running the app on an Android 15 emulator.
+
+- Diagram preview: the page itself was being blocked by the request filter, so every chart showed "Webpage not available". The filter now allows only the pinned Mermaid file and the page's own `data:` URL; everything else is still refused.
+- Diagram preview: with the Dark theme the chart's background covered the title and buttons. The preview is now clipped to its own area.
+- Island: the status text was drawn at a third of its intended size (a name clash with `TextPaint.density`).
+- Keyboard: on Android 15 the bottom row sat under the navigation bar's buttons. It now leaves room for them.
+- Floating pill: wider around a camera cutout, so the status isn't cut to a few letters. It's added with a window context of its own type, which Android 12+ expects.
+- Set up: step 2 ("Switch to it") now shows as done on Android 14+ when Vaani is the current keyboard.
+- Missing offline language pack: on Android 13+ Vaani asks Android to download it and says so, instead of only reporting an error.
+
 ## 0.2.0 (2026-12-22)
 
 Brings over Vaani for macOS 0.3.0.

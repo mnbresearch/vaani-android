@@ -42,7 +42,7 @@ class CutoutGeometryTest {
         val p = CutoutGeometry.place(width, listOf(camera), density, 120)
         assertTrue(p.hugsCutout)
         assertEquals(camera.centerX, p.x + p.width / 2)
-        assertTrue(p.width >= camera.width + 160 * density.toInt() - 1)
+        assertTrue(p.width >= minOf(camera.width + 280 * density.toInt(), width - 16 * density.toInt()) - 1)
         assertTrue(p.height >= camera.bottom)
         assertEquals(0, p.y)
         assertEquals(camera.width + 8 * density.toInt(), p.gap)

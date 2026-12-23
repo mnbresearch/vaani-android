@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
@@ -90,7 +91,7 @@ class DiagramActivity : ComponentActivity() {
             }
             AndroidView(
                 factory = { ctx -> makeWebView(ctx).also { it.loadDataWithBaseURL(BASE_URL, html, "text/html", "utf-8", null) } },
-                modifier = Modifier.fillMaxSize().padding(top = 8.dp),
+                modifier = Modifier.fillMaxSize().padding(top = 8.dp).clipToBounds(),
             )
         }
     }
@@ -110,7 +111,7 @@ class DiagramActivity : ComponentActivity() {
             // Belt and braces with the CSP: only the pinned Mermaid file may load.
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url.toString()
-                if (url == DiagramPage.MERMAID_URL || url.startsWith(BASE_URL)) return null
+                if (DiagramPage.allowsRequest(url)) return null
                 return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
             }
         }

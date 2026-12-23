@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
@@ -107,8 +108,10 @@ private fun SettingsScreen(prefs: Prefs, vault: KeyVault, openLook: () -> Unit) 
     val imm = ctx.getSystemService(InputMethodManager::class.java)
     val enabled = remember(tick) { imm.enabledInputMethodList.any { it.packageName == ctx.packageName } }
     val selected = remember(tick) {
-        Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-            ?.startsWith(ctx.packageName + "/") == true
+        val current = if (Build.VERSION.SDK_INT >= 34) imm.currentInputMethodInfo?.packageName else null
+        current == ctx.packageName ||
+            Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+                ?.startsWith(ctx.packageName + "/") == true
     }
     val micGranted = remember(tick) { ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED }
     val overlayGranted = remember(tick) { Settings.canDrawOverlays(ctx) }
