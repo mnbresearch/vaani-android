@@ -47,6 +47,7 @@ sealed class AIError(message: String) : Exception(message) {
     object MissingKey : AIError("Add an API key in Vaani settings → AI.")
     object BadResponse : AIError("The AI provider sent a reply Vaani couldn't read.")
     object BadUrl : AIError("The API base URL in Vaani settings isn't valid (it must use https).")
+    class Timeout(seconds: Int) : AIError("The AI provider didn't answer within $seconds seconds. A faster model may help (for Gemini, a \"flash-lite\" model).")
     class Http(val code: Int, val detail: String) : AIError(
         when (code) {
             401, 403 -> "The API key was rejected ($code). Check it in Vaani settings → AI."
@@ -81,6 +82,8 @@ object UrlConnectionTransport : HttpTransport {
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
             return HttpResponse(code, bytes)
+        } catch (e: java.net.SocketTimeoutException) {
+            throw AIError.Timeout(request.timeoutMillis / 1000)
         } finally {
             conn.disconnect()
         }

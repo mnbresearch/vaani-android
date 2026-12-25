@@ -109,9 +109,9 @@ enum class WritingStyle(val id: String, val label: String, val emoji: String, va
                   title Website rebuild
                   dateFormat YYYY-MM-DD
                   section Design
-                  Wireframes :t1, 2026-01-05, 7d
+                  Wireframes :t1, <start date>, 7d
                   Visual design :t2, after t1, 10d
-              (every task has an id; "after" uses an id, never a task name; task names are not quoted; dates are YYYY-MM-DD, taking a missing year from <today>; if no start date was said, start on <today>);
+              (every task has an id; "after" uses an id, never a task name; task names are not quoted; <start date> is the date the speaker said, written YYYY-MM-DD; when they gave no year, use the year from <today>, or the next year if that date has already passed; if no start date was said, start on <today>);
             messages between people or systems -> "sequenceDiagram" (A->>B: text);
             ideas around one topic -> "mindmap" (root((Topic)) with indented children);
             states something moves through -> "stateDiagram-v2".

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4 (2026-12-25)
+
+Found by running the styles against Google Gemini through its OpenAI-compatible endpoint.
+
+- Gantt charts: the prompt's example no longer contains a real date. Gemini copied it (2026-01-05) instead of working out the year from today's date; it now gets 2027 for a "January 5th" said in December 2026.
+- A request that runs past 20 seconds now says the provider didn't answer in time and suggests a faster model, instead of showing only "timeout". `gemini-3.8-flash` timed out on the Test button; `gemini-3.5-flash-lite` answered in about 5 seconds.
+
 ## 0.2.3 (2026-12-25)
 
 Found by running every style against Groq (`openai/gpt-oss-120b`).
