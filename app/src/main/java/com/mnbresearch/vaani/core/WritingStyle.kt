@@ -96,9 +96,22 @@ enum class WritingStyle(val id: String, val label: String, val emoji: String, va
             Pick the type that fits the content, unless the speaker named one:
             process / workflow / decisions -> "flowchart TD" (nodes like A["Receive invoice"] --> B{"Approved?"}, edges -->|Yes|);
             shares of a whole or percentages -> "pie" (pie title X, then "Label" : number);
-            comparing values across categories -> "xychart-beta" (title, x-axis [a, b], y-axis "Unit", bar [1, 2]);
+            comparing values across categories -> "xychart-beta", exactly like:
+              xychart-beta
+                  title "Sales by quarter"
+                  x-axis [Q1, Q2, Q3]
+                  y-axis "Units" 0 --> 100
+                  bar [40, 65, 90]
+              (the bar line holds only numbers, in x-axis order; the y-axis starts at 0 and ends at or above the largest value);
             events in order over time -> "timeline" (title, then "period : event");
-            a plan with dates or durations -> "gantt" (dateFormat YYYY-MM-DD, sections, tasks);
+            a plan with dates or durations -> "gantt", exactly like:
+              gantt
+                  title Website rebuild
+                  dateFormat YYYY-MM-DD
+                  section Design
+                  Wireframes :t1, 2026-01-05, 7d
+                  Visual design :t2, after t1, 10d
+              (every task has an id; "after" uses an id, never a task name; task names are not quoted; dates are YYYY-MM-DD, taking a missing year from <today>; if no start date was said, start on <today>);
             messages between people or systems -> "sequenceDiagram" (A->>B: text);
             ideas around one topic -> "mindmap" (root((Topic)) with indented children);
             states something moves through -> "stateDiagram-v2".

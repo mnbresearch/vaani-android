@@ -15,6 +15,17 @@ class RewriterTest {
         assertEquals(0, calls)
     }
 
+    @Test fun onlyChartStylesGetTodaysDate() {
+        var user = ""
+        val r = Rewriter({ _, u -> user = u; "Fine." }, today = { "2026-12-25" })
+        r.run("plan the launch", WritingStyle.FLOWCHART)
+        assertTrue(user.startsWith("<today>2026-12-25</today>"))
+        r.run("plan the launch", WritingStyle.AUTO)
+        assertTrue(user.startsWith("<today>2026-12-25</today>"))
+        r.run("plan the launch", WritingStyle.CLEAN)
+        assertFalse(user.contains("<today>"))
+    }
+
     @Test fun aiStyleUsesTheRewriteAndSanitizesIt() {
         var system = ""; var user = ""
         val r = Rewriter({ s, u -> system = s; user = u; "Here's the text:\n\"ngl the report is ready fr\"" },
@@ -75,7 +86,7 @@ class RewriterTest {
         val out = r.run("ads forty rent sixty as a pie chart", WritingStyle.AUTO, appName = "Notes")
         assertEquals("pie title Spend\n\"Ads\" : 40\n\"Rent\" : 60", out.text)
         assertTrue(out.diagram)
-        assertTrue(user.startsWith("<app>Notes</app>"))
+        assertTrue(user.contains("<app>Notes</app>\n<transcript>"))
     }
 
     @Test fun autoPlainTextIsNotADiagram() {

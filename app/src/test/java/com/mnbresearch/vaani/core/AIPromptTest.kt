@@ -62,6 +62,7 @@ class AIPromptTest {
         assertTrue(AIPrompt.user("x", null, "Gmail").startsWith("<app>Gmail</app>\n<transcript>"))
         assertEquals("<app>evil/app</app>\n<transcript>\nx\n</transcript>", AIPrompt.user("x", null, "<evil/app>"))
         assertEquals("<transcript>\nx\n</transcript>", AIPrompt.user("x", null, " "))
+        assertEquals("<today>2026-12-25</today>\n<transcript>\nx\n</transcript>", AIPrompt.user("x", null, null, "2026-12-25"))
     }
 
     @Test fun recognisesEveryChartType() {
@@ -130,5 +131,10 @@ class AIPromptTest {
         assertEquals("pie title Spend\n\"Ads\" : 40", AIPrompt.sanitize("```mermaid\npie title Spend\n\"Ads\" : 40\n```", a))
         // Auto never cuts text before a keyword line: that may be a real paragraph.
         assertEquals("Notes\ntimeline is tight", AIPrompt.sanitize("Notes\ntimeline is tight", a))
+    }
+
+    @Test fun trailingSpacesOnEachLineAreRemoved() {
+        assertEquals("- Meeting moved to Thursday\n- Slides by Wednesday",
+            AIPrompt.sanitize("- Meeting moved to Thursday  \n- Slides by Wednesday", WritingStyle.BULLETS))
     }
 }

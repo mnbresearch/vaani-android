@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3 (2026-12-25)
+
+Found by running every style against Groq (`openai/gpt-oss-120b`).
+
+- Bar charts: the prompt now shows the exact `xychart-beta` syntax. The model had written `bar ["q1",…] : [40,…]`, which Mermaid can't draw, and later a y-axis starting at 40 that made the smallest bar look empty. The axis now starts at 0.
+- Gantt charts: exact syntax with task ids. The model had written `after Wireframes` (a name, not an id), which put later tasks months out.
+- Chart requests (Diagram & chart, Auto) include today's date, so "January 5th" gets the right year. No other style sends it.
+- Trailing spaces at the ends of lines in AI output are removed (Markdown's two-space line break showed up in bullet lists).
+
 ## 0.2.2 (2026-12-25)
 
 Found while testing with a real Groq key.

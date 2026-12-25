@@ -28,8 +28,9 @@ object AIPrompt {
         return sb.toString()
     }
 
-    fun user(transcript: String, context: String?, appName: String? = null): String {
+    fun user(transcript: String, context: String?, appName: String? = null, today: String? = null): String {
         val sb = StringBuilder()
+        if (!today.isNullOrBlank()) sb.append("<today>").append(today).append("</today>\n")
         if (!appName.isNullOrBlank()) sb.append("<app>").append(appName.replace("<", "").replace(">", "")).append("</app>\n")
         if (!context.isNullOrEmpty()) {
             sb.append("<context>\nText already in the field the user is typing into. Use it only to spell names and terms correctly and to match the conversation; do not repeat it.\n")
@@ -82,7 +83,8 @@ object AIPrompt {
         if (style == WritingStyle.FLOWCHART) {
             diagramAtLineStart.find(t)?.let { t = t.substring(it.range.first) }
         }
-        return t
+        // Models often end list lines with Markdown's two-space line break; a text field shows them as stray spaces.
+        return t.lines().joinToString("\n") { it.trimEnd() }
     }
 
     /** True if the text is Mermaid diagram code: several lines, the first starting with a diagram keyword. */

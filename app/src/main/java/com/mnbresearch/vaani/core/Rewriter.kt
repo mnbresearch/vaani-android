@@ -22,6 +22,8 @@ class Rewriter(
     private val options: ProcessingOptions = ProcessingOptions(),
     private val vocabulary: List<String> = emptyList(),
     private val customInstructions: String = "",
+    /** Today's date (YYYY-MM-DD), sent with chart requests so a spoken "January 5th" gets the right year. */
+    private val today: () -> String = { java.time.LocalDate.now().toString() },
 ) {
     fun run(transcript: String, style: WritingStyle, selection: String? = null, context: String? = null,
             appName: String? = null): Outcome {
@@ -43,7 +45,7 @@ class Rewriter(
         val call = ai ?: return Outcome(plain, notice = "Add an API key to use ${style.label}. Typed your plain words.")
         return try {
             val system = AIPrompt.system(style, vocabulary, customInstructions)
-            val out = AIPrompt.sanitize(call(system, AIPrompt.user(plain.trim(), context, appName)), style)
+            val out = AIPrompt.sanitize(call(system, AIPrompt.user(plain.trim(), context, appName, today.takeIf { style == WritingStyle.FLOWCHART || style == WritingStyle.AUTO }?.invoke())), style)
             if (out.isEmpty()) return Outcome(plain)
             val diagram = (style == WritingStyle.FLOWCHART || style == WritingStyle.AUTO) && AIPrompt.isMermaid(out)
             Outcome(withSpacing(out, style), diagram = diagram)
