@@ -36,6 +36,27 @@ object Level {
         return ((db + 50) / 40).toFloat().coerceIn(0f, 1f)
     }
 
+    /**
+     * True when some 50 ms stretch of the recording is louder than near-silence (about -46 dBFS).
+     * Speech-to-text models tend to invent words ("Thank you.") for silent audio, so a silent
+     * recording is never sent.
+     */
+    fun heardSomething(samples: ShortArray, count: Int, rate: Int = 16_000): Boolean {
+        val window = maxOf(1, rate / 20)
+        var start = 0
+        while (start < count) {
+            val end = minOf(count, start + window)
+            var sum = 0.0
+            for (i in start until end) { val v = samples[i] / 32768.0; sum += v * v }
+            if (Math.sqrt(sum / (end - start)) >= SILENCE_RMS) return true
+            start = end
+        }
+        return false
+    }
+
+    /** About -46 dBFS. */
+    private const val SILENCE_RMS = 0.005
+
     /** From SpeechRecognizer's onRmsChanged, which reports roughly -2…10 dB. */
     fun fromRecognizerDb(db: Float): Float = ((db + 2f) / 12f).coerceIn(0f, 1f)
 }

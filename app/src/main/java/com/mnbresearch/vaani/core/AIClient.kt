@@ -16,7 +16,7 @@ enum class ProviderKind(val id: String, val label: String, val defaultBaseUrl: S
 
     /** Anything that speaks Chat Completions and `/audio/transcriptions`: OpenAI, Groq, Ollama, LM Studio… */
     OPENAI_COMPATIBLE("openai", "OpenAI-compatible (OpenAI, Groq, Ollama…)",
-        "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", "whisper-large-v3");
+        "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "whisper-large-v3");
 
     companion object {
         fun fromId(id: String?): ProviderKind = entries.firstOrNull { it.id == id } ?: XAI

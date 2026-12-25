@@ -57,7 +57,7 @@ class CloudSession(
             rec.stop()
             rec.release()
             if (cancelled) return@thread
-            if (n < RATE / 4) { main.post { listener.onFinal("") }; return@thread }
+            if (n < RATE / 4 || !Level.heardSomething(all, n, RATE)) { main.post { listener.onFinal("") }; return@thread }
             try {
                 val text = client.transcribe(Wav.encode(all, RATE, n), languageCode)
                 main.post { if (!cancelled) listener.onFinal(text) }

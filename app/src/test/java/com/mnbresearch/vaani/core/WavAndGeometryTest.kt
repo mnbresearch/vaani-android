@@ -8,6 +8,17 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class WavTest {
+    @Test fun silenceIsNotSentButSpeechIs() {
+        val rate = 16_000
+        val quiet = ShortArray(rate) { if (it % 2 == 0) 20 else -20 } // about -64 dBFS of hiss
+        assertFalse(Level.heardSomething(quiet, quiet.size, rate))
+        assertFalse(Level.heardSomething(ShortArray(rate), rate, rate))
+        val voiced = quiet.copyOf()
+        for (i in 8000 until 9600) voiced[i] = (3000 * kotlin.math.sin(i / 8.0)).toInt().toShort() // 100 ms tone
+        assertTrue(Level.heardSomething(voiced, voiced.size, rate))
+        assertFalse(Level.heardSomething(voiced, 8000, rate)) // only the quiet part counted
+    }
+
     @Test fun headerIsValidPcm16Mono() {
         val wav = Wav.encode(shortArrayOf(0, 1000, -1000, 32767), 16000, count = 3)
         assertEquals(44 + 6, wav.size)

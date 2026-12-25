@@ -53,7 +53,7 @@ class AIClientTest {
         assertEquals("Done.", openai(t).complete("S", "U"))
         assertEquals("https://api.groq.com/openai/v1/chat/completions", t.last.url)
         val body = t.lastJson
-        assertEquals("llama-3.3-70b-versatile", body.getString("model"))
+        assertEquals("openai/gpt-oss-120b", body.getString("model"))
         assertEquals(0.3, body.getDouble("temperature"), 1e-9)
         assertEquals(2, body.getJSONArray("messages").length())
     }

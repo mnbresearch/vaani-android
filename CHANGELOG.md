@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (2026-12-25)
+
+Found while testing with a real Groq key.
+
+- Silent recordings are no longer sent for cloud speech-to-text. Whisper-style models invent text for silence (it typed "Thank you."); now the keyboard says "Didn't catch that" instead.
+- The default model for OpenAI-compatible providers is now `openai/gpt-oss-120b`. Groq retired the old default, `llama-3.3-70b-versatile`, for free and developer accounts in August 2026, so Test failed with a 404 until you typed a model yourself.
+
 ## 0.2.1 (2026-12-23)
 
 Fixes found by running the app on an Android 15 emulator.
